@@ -31,9 +31,10 @@ static const char* NTP_SERVER_1 = "pool.ntp.org";
 static const char* NTP_SERVER_2 = "time.google.com";
 static const char* NTP_SERVER_3 = "time.nist.gov";
 
-// Full clean refresh cadence (minutes): once per hour on :00 clears any residual ghosting
-// (also cleanly clears the night progress bars at 8:00 am).
-static constexpr int FULL_REFRESH_INTERVAL_MINS = 60;
+// Daily full clean refresh time (24h local time): once per day at 12:00 pm (noon)
+// clears accumulated partial-refresh ghosting and keeps the e-ink panel DC-balanced.
+static constexpr int DAILY_FULL_REFRESH_HOUR = 12;
+static constexpr int DAILY_FULL_REFRESH_MIN  = 0;
 // How often to sync NTP if Wi-Fi credentials are configured
 static constexpr time_t NTP_SYNC_INTERVAL_SEC = 6 * 3600;
 // Fast retry interval after cold boot before first NTP sync succeeds
@@ -240,7 +241,7 @@ static void renderTimeToCanvas(int hour24, int minute) {
 }
 
 static void renderClock(const struct tm& tmNow, bool forceFullRefresh) {
-  bool canPartial = !forceFullRefresh && (rtcPrevHour >= 0) && (rtcPrevMin >= 0) && (rtcPartialCount < FULL_REFRESH_INTERVAL_MINS);
+  bool canPartial = !forceFullRefresh && (rtcPrevHour >= 0) && (rtcPrevMin >= 0);
 
   if (!epdInitialized) {
     SPI.begin(PIN_EPD_SCK, -1, PIN_EPD_MOSI, PIN_EPD_CS);
@@ -493,7 +494,8 @@ void setup() {
   int32_t minuteKey = (tmNow.tm_year * 1000000) + (tmNow.tm_yday * 1440) + (tmNow.tm_hour * 60) + tmNow.tm_min;
 
   if (isColdBoot || minuteKey != rtcLastDrawnMinuteKey) {
-    bool forceFull = isColdBoot || (tmNow.tm_min == 0);
+    bool isDailyClean = (tmNow.tm_hour == DAILY_FULL_REFRESH_HOUR && tmNow.tm_min == DAILY_FULL_REFRESH_MIN);
+    bool forceFull = isColdBoot || isDailyClean;
     renderClock(tmNow, forceFull);
   }
 
@@ -535,7 +537,7 @@ void loop() {
   int32_t minuteKey = (tmNow.tm_year * 1000000) + (tmNow.tm_yday * 1440) + (tmNow.tm_hour * 60) + tmNow.tm_min;
 
   if (minuteKey != rtcLastDrawnMinuteKey) {
-    bool forceFull = (tmNow.tm_min == 0);
+    bool forceFull = (tmNow.tm_hour == DAILY_FULL_REFRESH_HOUR && tmNow.tm_min == DAILY_FULL_REFRESH_MIN);
     renderClock(tmNow, forceFull);
   }
 

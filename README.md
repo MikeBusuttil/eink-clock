@@ -22,7 +22,7 @@ Minimalist, high-contrast digital clock firmware for the **Seeed Studio XIAO 7.5
 - **Oversized white-on-black display**: Crisp custom 1-bit `Noto Sans Display` glyphs (`8:57 pm` 12-hour format) on a solid black background.
 - **Fixed layout**: `:`, `m`, and all digit slots stay locked in place so only changing glyphs transition between minutes.
 - **Night progress bars (10:00 pm → 8:00 am)**: Linear left-to-right white bars gradually fill the top and bottom margins over 600 minutes, separated from the time by a 28 px black gutter, and clear back to black at 8:00 am.
-- **Zero-flash partial refreshes**: Differential updates run every minute on both USB and battery (by reloading the previous frame into UC8179 memory after wake), with one clean full refresh per hour on `:00`.
+- **Zero-flash partial refreshes**: Differential updates run every minute on both USB and battery (by reloading the previous frame into UC8179 memory after wake), with a single full clean refresh once per day at 12:00 pm (noon).
 - **Smart power management**:
   - **USB connected**: Stays awake on the 40 MHz crystal and keeps `/dev/ttyACM0` live for commands or reflashing.
   - **Battery only**: Hibernates the panel, thermally recalibrates the internal RTC slow clock before sleep, and deep-sleeps between minute boundaries.
@@ -104,7 +104,9 @@ sudo python3 tools/clock_ctl.py clearwifi
 ## Q&A
 
 **Should I leave the battery switch ON? What does it do?**
-Yes — leave it **ON** for normal use (both on battery and while charging via USB-C). The switch sits inline with the internal 2000 mAh LiPo battery: **ON** connects the battery to the charging/power circuitry so it charges when plugged in and seamlessly runs on battery when unplugged; **OFF** physically disconnects the battery for long-term storage or hardware work.
+Yes — leave it **ON**.  When off the clock doesn't update. The switch sits inline with the internal 2000 mAh LiPo battery:
+- **ON** connects the battery to the charging/power circuitry so it charges when plugged in and seamlessly runs on battery when unplugged
+- **OFF** stops the application by physically disconnecting the battery.  Turn off for long-term storage or hardware work.
 
 **How long will it last before a recharge is needed?**
 Roughly **6 to 12 weeks** per charge. Each 1-minute wake is short (~0.8 s active for SPI + 0.45 s partial refresh with Wi-Fi off) and the 6-hour NTP sync adds negligible draw (~0.4 mAh/day), working out to roughly 15–30 mAh/day from the 2000 mAh battery.
@@ -114,3 +116,8 @@ Not in software on stock hardware — `VBAT` is not wired to any ESP32-C3 ADC pi
 
 **Is it possible to do OTA updates, or is that not recommended?**
 Push OTA (keeping Wi-Fi listening for uploads) is not recommended because it would drain the battery in ~1–2 days. **Pull OTA** is feasible — the 4 MB flash already uses dual 1.2 MB OTA partitions, so the clock could check a URL during its scheduled Wi-Fi wake and update itself with almost no extra battery draw. For an infrequently changed clock, USB flashing via `./tools/flash.sh` is simpler and lower-risk.
+
+**Is the darker shadow behind changing digits permanent burn-in?**
+No — it is temporary partial-refresh ghosting, which is normal on white-on-black e-ink displays. During a fast partial update, newly erased `White → Black` pixels are driven deeply jet-black while untouched `Black → Black` background pixels gradually relax slightly lighter, leaving darker outlines of previous digits. Eliminating it completely requires frequent full-screen black/white flashes (which are distracting and use more battery). As a balance, this firmware uses silent partial refreshes all day and night and performs one full clean refresh per day at **12:00 pm (noon)** to clear ghosting and keep the panel electrically DC-balanced.
+
+![Temporary partial-refresh ghosting example](burn-in.png)
