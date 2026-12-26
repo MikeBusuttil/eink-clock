@@ -1,0 +1,29 @@
+# Build artifacts
+build/
+clock_firmware/build/
+*.bin
+*.elf
+*.map
+*.o
+*.d
+
+# Auto-generated on every flash by tools/flash.sh
+clock_firmware/build_time.h
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local secrets / env files
+.env
+*.env
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
